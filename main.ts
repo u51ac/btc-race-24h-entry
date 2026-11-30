@@ -126,6 +126,10 @@ function decide(seq: number): object[] {
 function applyBatch(batch: BatchMsg): void {
   for (const bar of batch.bars) {
     if (bar.symbol !== SYMBOL) continue;
+    // Defensive: a malformed close (missing, non-numeric, negative) must never
+    // crash the bot mid-race — BigInt() throws on it, and a crash forfeits every
+    // bar after it. Skip the bar and keep the last good state instead.
+    if (typeof bar.c !== "string" || !/^\d+$/.test(bar.c)) continue;
     const c = BigInt(bar.c);
     closes.push(c);
     rollingSum += c;
